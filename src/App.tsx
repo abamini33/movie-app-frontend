@@ -180,12 +180,17 @@ function App() {
     return queue.some((m) => m.id === movie.id);
   }
 
-  function renderCard(movie: Movie, rank?: number) {
+  function renderCard(
+    movie: Movie,
+    rank?: number,
+    layout: "grid" | "masonry" = "grid",
+  ) {
     return (
       <MovieCard
         key={movie.id}
         movie={movie}
         rank={rank}
+        layout={layout}
         inQueue={isInQueue(movie)}
         detailOpen={openDetailId === movie.id}
         onPlay={() => play(movie)}
@@ -197,7 +202,20 @@ function App() {
   }
 
   return (
-    <div data-theme={`${color}-${mode}`} className="min-h-screen bg-base-200">
+    <div
+      data-theme={`${color}-${mode}`}
+      className="relative isolate min-h-screen bg-base-200"
+    >
+      {/* Taches de couleur floues derrière le contenu : elles donnent quelque chose à "voir à travers" aux cartes en verre */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
+        <div className="absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-secondary/30 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-accent/25 blur-3xl" />
+      </div>
+
       <main className="max-w-7xl mx-auto p-4 space-y-10">
         <nav role="tablist" aria-label="Pages" className="tabs tabs-box w-fit">
           <button
@@ -298,7 +316,7 @@ function App() {
                   Le classement
                 </p>
                 <h2 className="text-3xl font-black">
-                  Les 3 films les mieux notés
+                  Les 5 films les mieux notés
                 </h2>
               </div>
               <button
@@ -429,8 +447,10 @@ function App() {
                   </p>
                 )}
 
-                <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {catalogue.map((movie) => renderCard(movie))}
+                <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+                  {catalogue.map((movie) =>
+                    renderCard(movie, undefined, "masonry"),
+                  )}
                 </div>
 
                 {hasMore && catalogue.length > 0 && (
@@ -450,6 +470,26 @@ function App() {
           </section>
         )}
       </main>
+
+      <footer className="mt-16 border-t border-base-content/10 bg-base-100/60 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 p-4 text-sm opacity-80">
+          <p>
+            Données films :{" "}
+            <a
+              href="https://www.themoviedb.org"
+              target="_blank"
+              rel="noreferrer"
+              className="link font-bold"
+            >
+              TMDB
+            </a>
+          </p>
+          <p lang="en">
+            This website uses TMDB and the TMDB APIs but is not endorsed,
+            certified, or otherwise approved by TMDB.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

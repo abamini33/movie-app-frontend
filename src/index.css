@@ -139,3 +139,32 @@
   --color-neutral: #3d2a1c;
   --color-neutral-content: #f0e6dc;
 }
+
+/* ==================== CARTES : VERRE + INCLINAISON ==================== */
+
+/* fond translucide + flou de ce qui est derrière. */
+.glass-card {
+  background: color-mix(in oklab, var(--color-base-100) 62%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid
+    color-mix(in oklab, var(--color-base-content) 14%, transparent);
+  box-shadow: 0 12px 32px -12px
+    color-mix(in oklab, var(--color-base-content) 35%, transparent);
+}
+
+/* Inclinaison 3D : --rx et --ry sont modifiées en JavaScript (MovieCard.tsx) */
+.tilt-card {
+  transform: perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.15s ease-out;
+  will-change: transform;
+}
+
+/* Les personnes qui ont demandé moins d'animations à leur système n'ont pas l'effet */
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card {
+    transform: none;
+    transition: none;
+  }
+}
