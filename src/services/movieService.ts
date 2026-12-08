@@ -56,3 +56,84 @@ export function searchMovies(
     `/api/movies/search?q=${encodeURIComponent(query)}&page=${page}`,
   );
 }
+
+// ==================== LA FILE D'ATTENTE (sur le serveur) ====================
+
+// L'identifiant anonyme de ce navigateur : créé une seule fois, puis gardé.
+// Il permet au serveur de retrouver SA file, sans compte utilisateur.
+function getClientId(): string {
+  const key = "movieapp:client-id";
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(key, id);
+    return id;
+  } catch {
+    // localStorage bloqué : un identifiant valable le temps de la visite
+    return crypto.randomUUID();
+  }
+}
+
+const clientId = getClientId();
+
+// Les demandes partent l'une après l'autre, dans l'ordre des clics :
+// sinon un "supprimer" pourrait arriver au serveur avant le "ajouter"
+let lastRequest: Promise<unknown> = Promise.resolve();
+
+function queueRequest(
+  path: string,
+  options: RequestInit = {},
+): Promise<Movie[]> {
+  const request = lastRequest.then(() => sendQueueRequest(path, options));
+  lastRequest = request.catch(() => undefined);
+  return request;
+}
+
+async function sendQueueRequest(
+  path: string,
+  options: RequestInit,
+): Promise<Movie[]> {
+  const response = await fetch(`${API_URL}/api/queue${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", "X-Client-Id": clientId },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Le serveur a répondu ${response.status}`);
+  }
+
+  return (await response.json()) as Movie[];
+}
+
+// READ : la file enregistrée
+export function fetchQueue(): Promise<Movie[]> {
+  return queueRequest("");
+}
+
+// CREATE : "last" = à la fin ; "first" = lire ensuite
+// Renvoie la file à jour
+export function saveInQueue(
+  movie: Movie,
+  place: "first" | "last",
+): Promise<Movie[]> {
+  return queueRequest("", {
+    method: "POST",
+    body: JSON.stringify({ movie, place }),
+  });
+}
+
+// UPDATE : remplace toute la file (nouvel ordre)
+export function replaceQueue(movies: Movie[]): Promise<Movie[]> {
+  return queueRequest("", { method: "PUT", body: JSON.stringify({ movies }) });
+}
+
+// DELETE : vide toute la file
+export function clearServerQueue(): Promise<Movie[]> {
+  return queueRequest("", { method: "DELETE" });
+}
+
+// DELETE : retire un film. Renvoie la file à jour
+export function deleteFromQueue(movieId: number): Promise<Movie[]> {
+  return queueRequest(`/${movieId}`, { method: "DELETE" });
+}

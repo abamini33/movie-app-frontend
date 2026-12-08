@@ -3,6 +3,11 @@ import {
   fetchGenres,
   fetchMovies,
   searchMovies,
+  fetchQueue,
+  saveInQueue,
+  replaceQueue,
+  deleteFromQueue,
+  clearServerQueue,
 } from "./services/movieService.ts";
 import type { Movie } from "./models/movie.ts";
 import type { Genre } from "./models/genre.ts";
@@ -21,6 +26,12 @@ type ThemeColor = (typeof THEMES)[number];
 type ThemeMode = "light" | "dark";
 type Page = "accueil" | "movies";
 
+// Enregistre un changement sur le serveur sans bloquer l'écran.
+// En cas d'échec, la file reste dans le navigateur et sera renvoyée au prochain chargement.
+function sync(request: Promise<unknown>) {
+  request.catch(() => console.warn("File non enregistrée sur le serveur"));
+}
+
 function App() {
   const [current, setCurrent] = useLocalStorage<Movie | null>(
     "movieapp:current",
@@ -31,6 +42,23 @@ function App() {
     [],
     (v): v is Movie[] => Array.isArray(v),
   );
+  // La file telle qu'elle était à l'ouverture de la page
+  const [initialQueue] = useState<Movie[]>(queue);
+
+  // READ : à l'ouverture, on met le navigateur et le serveur d'accord
+  useEffect(() => {
+    if (initialQueue.length > 0) {
+      sync(replaceQueue(initialQueue));
+      return;
+    }
+    sync(
+      fetchQueue().then((saved) =>
+        // Si un film a été ajouté pendant l'attente, on ne l'écrase pas
+        setQueue((q) => (q.length === 0 ? saved : q)),
+      ),
+    );
+  }, [initialQueue, setQueue]);
+
   const [genreId, setGenreId] = useState<number | null>(null);
   const [color, setColor] = useLocalStorage<ThemeColor>(
     "movieapp:color",
@@ -148,10 +176,28 @@ function App() {
       if (q.some((m) => m.id === movie.id)) return q;
       return [...q, movie];
     });
+    sync(saveInQueue(movie, "last"));
   }
 
   function removeFromQueue(movieId: number) {
     setQueue((q) => q.filter((m) => m.id !== movieId));
+    sync(deleteFromQueue(movieId));
+  }
+
+  // Échange un film avec son voisin : -1 = monter, 1 = descendre
+  function moveInQueue(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= queue.length) return;
+
+    const newQueue = [...queue];
+    [newQueue[index], newQueue[target]] = [newQueue[target], newQueue[index]];
+    setQueue(newQueue);
+    sync(replaceQueue(newQueue));
+  }
+
+  function clearQueue() {
+    setQueue([]);
+    sync(clearServerQueue());
   }
 
   function next() {
@@ -161,15 +207,17 @@ function App() {
     }
     setCurrent(queue[0]);
     setQueue((q) => q.slice(1));
+    sync(deleteFromQueue(queue[0].id));
   }
 
   function playNext(movie: Movie) {
     setQueue((q) => [movie, ...q.filter((m) => m.id !== movie.id)]);
+    sync(saveInQueue(movie, "first"));
   }
 
   function play(movie: Movie) {
     setCurrent(movie);
-    setQueue((q) => q.filter((m) => m.id !== movie.id));
+    if (isInQueue(movie)) removeFromQueue(movie.id);
   }
 
   function toggleDetail(movieId: number) {
@@ -282,7 +330,12 @@ function App() {
           >
             <div className="lg:absolute lg:inset-0 overflow-y-auto">
               <h2 className="text-lg font-bold px-4 pt-4">File d'attente</h2>
-              <Queue queue={queue} onRemove={removeFromQueue} />
+              <Queue
+                queue={queue}
+                onRemove={removeFromQueue}
+                onMove={moveInQueue}
+                onClear={clearQueue}
+              />
             </div>
           </div>
           <div className={`${BENTO_CELL} bg-primary text-primary-content p-5`}>

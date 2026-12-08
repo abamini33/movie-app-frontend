@@ -24,7 +24,9 @@ export function useLocalStorage<T>(
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(value));
-    } catch {}
+    } catch {
+      // stockage plein ou bloqué : l'app continue sans
+    }
   }, [key, value]);
 
   return [value, setValue] as const;
