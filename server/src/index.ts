@@ -13,7 +13,7 @@ import {
   removeFromQueue,
   replaceQueue,
 } from "./queue.ts";
-import type { Movie } from "../../src/models/movie.ts";
+import type { Movie } from "./models/movie.ts";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3000);

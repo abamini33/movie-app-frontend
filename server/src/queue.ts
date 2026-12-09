@@ -4,7 +4,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Movie } from "../../src/models/movie.ts";
+import type { Movie } from "./models/movie.ts";
 
 const DB_PATH = process.env.DB_PATH ?? "data/queue.db";
 mkdirSync(dirname(DB_PATH), { recursive: true });

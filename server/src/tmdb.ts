@@ -1,4 +1,4 @@
-import type { Movie } from "../../src/models/movie.ts";
+import type { Movie } from "./models/movie.ts";
 
 const TMDB_URL = "https://api.themoviedb.org/3";
 

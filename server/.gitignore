@@ -1,0 +1,7 @@
+node_modules
+
+# Secrets (jamais sur GitHub)
+.env
+
+# Base de données locale de la file d'attente
+data/
