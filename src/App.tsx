@@ -228,6 +228,9 @@ function App() {
     return queue.some((m) => m.id === movie.id);
   }
 
+  // Le nombre de films visibles sur la page en cours
+  const shownCount = page === "accueil" ? topMovies.length : catalogue.length;
+
   function renderCard(
     movie: Movie,
     rank?: number,
@@ -339,8 +342,10 @@ function App() {
             </div>
           </div>
           <div className={`${BENTO_CELL} bg-primary text-primary-content p-5`}>
-            <p className="text-5xl font-black">{catalogue.length}</p>
-            <p className="font-bold">films</p>
+            <p className="text-5xl font-black">{shownCount}</p>
+            <p className="font-bold">
+              {shownCount > 1 ? "films affichés" : "film affiché"}
+            </p>
           </div>
 
           <div
