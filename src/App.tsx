@@ -114,6 +114,21 @@ function App() {
       .catch(() => setGenres([]));
   }, []);
 
+  // Recherche automatique : on attend 500 ms sans frappe avant de chercher
+  useEffect(() => {
+    const text = search.trim();
+    if (text === appliedSearch) return;
+
+    const timer = setTimeout(() => {
+      setAppliedSearch(text);
+      setCatalogueLoading(true);
+      setCatalogueError(null);
+    }, 500);
+
+    // Nouvelle lettre tapée : on annule le minuteur précédent
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
+
   useEffect(() => {
     let ignore = false;
 
@@ -148,6 +163,8 @@ function App() {
   }
 
   function applySearch(text: string) {
+    // Même recherche : rien à recharger (sinon "Chargement…" resterait bloqué)
+    if (text.trim() === appliedSearch) return;
     setAppliedSearch(text.trim());
     setCatalogueLoading(true);
     setCatalogueError(null);
