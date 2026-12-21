@@ -1,19 +1,5 @@
-import { MOVIES } from "../data/movies.ts";
 import type { Movie } from "../models/movie.ts";
 import type { Genre } from "../models/genre.ts";
-
-export function getMovies(): Movie[] {
-  return MOVIES;
-}
-
-export function getMoviesByGenre(genre: string): Movie[] {
-  if (genre === "Tous") return MOVIES;
-  return MOVIES.filter((movie) => movie.genre === genre);
-}
-
-export function getGenres(): string[] {
-  return ["Tous", ...new Set(MOVIES.map((m) => m.genre))];
-}
 
 // L'adresse du serveur :
 // - en développement : vide → les appels "/api/..." passent par le proxy Vite (localhost:3000)
